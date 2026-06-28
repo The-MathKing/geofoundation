@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GEO Foundation Generator | Clovrr</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        emerald: { 400: '#34d399', 500: '#10b981', 600: '#059669', 950: '#022c22' },
+                        neutral: { 800: '#262626', 900: '#171717', 950: '#0a0a0a' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #0a0a0a; color: #f5f5f5; }
+        .glass-panel {
+            background: rgba(23, 23, 23, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .form-input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            color: white;
+            transition: all 0.2s;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: #10b981;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center py-12 px-6">
+    <div class="max-w-3xl w-full">
+        <!-- Header -->
+        <div class="text-center mb-10">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 mb-6">
+                <svg class="w-8 h-8 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+            </div>
+            <h1 class="text-4xl font-extrabold text-white tracking-tight mb-4">GEO Foundation Generator</h1>
+            <p class="text-neutral-400 text-lg">Sales Tool: Instantly generate AI infrastructure deliverables for clients.</p>
+        </div>
+
+        <!-- Form -->
+        <div class="glass-panel rounded-3xl p-8 md:p-10 shadow-2xl">
+            <form id="geoForm" class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-semibold text-neutral-300 mb-2">Business Name</label>
+                        <input type="text" id="businessName" required class="form-input" placeholder="e.g. Luigi's Pizza">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-neutral-300 mb-2">Industry / Niche</label>
+                        <input type="text" id="industry" required class="form-input" placeholder="e.g. Italian Restaurant">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-neutral-300 mb-2">Full Address</label>
+                    <input type="text" id="address" required class="form-input" placeholder="e.g. 123 Main St, Austin, TX 78701">
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-semibold text-neutral-300 mb-2">Phone Number</label>
+                        <input type="text" id="phone" required class="form-input" placeholder="e.g. (512) 555-0199">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-neutral-300 mb-2">Website URL</label>
+                        <input type="url" id="website" required class="form-input" placeholder="https://example.com">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-neutral-300 mb-2">Top 3 Services (Comma Separated)</label>
+                    <input type="text" id="services" required class="form-input" placeholder="e.g. Wood-fired Pizza, Catering, Delivery">
+                </div>
+
+                <div class="pt-6 border-t border-white/5">
+                    <button type="submit" class="w-full py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-bold text-lg transition-all shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:shadow-[0_0_30px_rgba(16,185,129,0.5)]">
+                        Generate & Download Package
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Generators
+        function slugify(text) {
+            return text.toString().toLowerCase()
+                .replace(/\s+/g, '_')
+                .replace(/[^\w\-]+/g, '')
+                .replace(/\-\-+/g, '_')
+                .replace(/^-+/, '')
+                .replace(/-+$/, '');
+        }
+
+        function extractCity(address) {
+            const parts = address.split(",");
+            if (parts.length >= 2) {
+                return parts[1].trim().split(" ")[0];
+            }
+            return "your area";
+        }
+
+        function generateSchema(businessName, address, phone, website, services) {
+            const servicesList = services.split(',').map(s => s.trim());
+            const schema = {
+                "@context": "https://schema.org",
+                "@type": "LocalBusiness",
+                "name": businessName,
+                "address": {
+                    "@type": "PostalAddress",
+                    "streetAddress": address
+                },
+                "telephone": phone,
+                "url": website,
+                "makesOffer": servicesList.map(service => ({
+                    "@type": "Offer",
+                    "itemOffered": {
+                        "@type": "Service",
+                        "name": service
+                    }
+                }))
+            };
+            return JSON.stringify(schema, null, 4);
+        }
+
+        function generateQA(businessName, industry, address, services) {
+            const servicesList = services.split(',').map(s => s.trim());
+            const topService = servicesList.length > 0 ? servicesList[0] : "our services";
+            const city = extractCity(address);
+
+            return `Site Q&A Architecture Restructure for ${businessName}
+            
+Q1: What are the main services provided by ${businessName}?
+A1: ${businessName} specializes in ${servicesList.join(', ')}. We are proud to be the premier ${industry} provider in the ${city} area, delivering top-quality results.
+
+Q2: Where is ${businessName} located?
+A2: We are located at ${address}. Our team is ready to serve clients throughout the ${city} region with the best ${industry} solutions.
+
+Q3: How can I contact ${businessName} for a quote on ${topService}?
+A3: You can easily reach ${businessName} by giving us a call or visiting our website. We offer expert consultations for ${topService} and all other ${industry} needs.
+
+Q4: What makes ${businessName} different from other ${industry} providers in ${city}?
+A4: ${businessName} is dedicated to unparalleled quality and customer satisfaction. Whether you need ${servicesList[0]}, ${servicesList.length > 1 ? servicesList[1] : 'expert advice'}, or ${servicesList.length > 2 ? servicesList[2] : 'support'}, our team uses the most advanced techniques in the industry.
+
+Q5: Do you guarantee your ${industry} services?
+A5: Yes, ${businessName} stands firmly behind our work. Our reputation in ${city} is built on delivering exceptional ${servicesList.join(', ')} that meet and exceed expectations.`;
+        }
+
+        function generateNAPW(businessName, industry, address, phone, website, services) {
+            const servicesList = services.split(',').map(s => s.trim());
+            return `NAPW Master Profile
+
+Business Name: ${businessName}
+Address: ${address}
+Phone Number: ${phone}
+Website URL: ${website}
+
+Company Description:
+${businessName} is a leading ${industry} provider dedicated to exceptional service. Specializing in ${servicesList.join(', ')}, we serve our local community with reliability, expertise, and a commitment to customer satisfaction. Contact us today at ${phone} or visit ${website} to learn how ${businessName} can assist you.`;
+        }
+
+        // Form Submit Handler
+        document.getElementById('geoForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const btn = e.target.querySelector('button');
+            const originalText = btn.innerText;
+            btn.innerText = "Generating...";
+            
+            setTimeout(() => {
+                const businessName = document.getElementById('businessName').value;
+                const industry = document.getElementById('industry').value;
+                const address = document.getElementById('address').value;
+                const phone = document.getElementById('phone').value;
+                const website = document.getElementById('website').value;
+                const services = document.getElementById('services').value;
+
+                const folderName = `${slugify(businessName)}_geo_foundation`;
+                
+                const schema = generateSchema(businessName, address, phone, website, services);
+                const qa = generateQA(businessName, industry, address, services);
+                const napw = generateNAPW(businessName, industry, address, phone, website, services);
+
+                // Create ZIP
+                const zip = new JSZip();
+                const folder = zip.folder(folderName);
+                folder.file("schema.json", schema);
+                folder.file("optimized_qa.txt", qa);
+                folder.file("napw_master_profile.txt", napw);
+
+                zip.generateAsync({type:"blob"}).then(function(content) {
+                    saveAs(content, `${folderName}.zip`);
+                    btn.innerText = "Downloaded!";
+                    setTimeout(() => btn.innerText = originalText, 2000);
+                });
+            }, 500);
+        });
+    </script>
+</body>
+</html>
